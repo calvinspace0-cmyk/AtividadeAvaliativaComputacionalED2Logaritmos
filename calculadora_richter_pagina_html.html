@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Calculadora Escala Richter</title>
+  <style>
+    body{font-family:Arial,Helvetica,sans-serif;margin:0;min-height:100vh;background:#111827;color:#f3f4f6;display:flex;align-items:center;justify-content:center;padding:20px}
+    .container{width:100%;max-width:700px;background:#1f2937;border-radius:10px;padding:20px;box-shadow:0 4px 15px rgba(0,0,0,0.6)}
+    h1{margin:0 0 10px;font-size:22px;color:#60a5fa}
+    label{display:block;font-weight:600;margin-bottom:4px;color:#d1d5db}
+    input[type=number],select{width:100%;padding:8px;border-radius:6px;border:1px solid #374151;background:#111827;color:#f3f4f6;font-size:14px;margin-bottom:12px}
+    .controls{display:flex;gap:10px;margin-top:8px}
+    button{background:#2563eb;border:none;color:white;padding:8px 14px;border-radius:6px;cursor:pointer;font-weight:bold}
+    button.secondary{background:#374151;color:#f3f4f6;border:1px solid #4b5563}
+    .results{margin-top:18px;padding:14px;border-radius:8px;background:#111827;border:1px solid #374151}
+    .results div{margin-bottom:8px}
+    .big{font-size:18px;font-weight:bold;color:#93c5fd}
+    pre{background:#1e293b;padding:10px;border-radius:6px;overflow:auto;font-size:13px;color:#e5e7eb}
+    details summary{cursor:pointer;color:#60a5fa;font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Calculadora da Escala Richter</h1>
+    <label for="A">Amplitude A (mm)</label>
+    <input id="A" type="number" min="0" step="any" value="12">
+
+    <label for="dt">Δt (distância P–S em mm)</label>
+    <input id="dt" type="number" min="0" step="any" value="24">
+
+    <label for="decimals">Casas decimais no resultado</label>
+    <select id="decimals">
+      <option value="2">2</option>
+      <option value="3">3</option>
+      <option value="0">0</option>
+    </select>
+
+    <div class="controls">
+      <button id="calc">Calcular</button>
+      <button id="reset" class="secondary">Reset</button>
+    </div>
+
+    <div class="results" id="results" aria-live="polite">
+      <div><span class="big">Magnitude (M):</span> <span id="Mval">—</span></div>
+      <div><span class="big">Energia (E):</span> <span id="Eval">—</span></div>
+      <div><span class="big">Efeito:</span> <span id="Efeito">—</span></div>
+
+      <details>
+        <summary>Fórmulas usadas</summary>
+        <pre>M = log10(A) + 3·log10(8·Δt) - 2.92
+E = E0 · 10^(3M/2),  com E0 = 7·10^-3 kWh</pre>
+      </details>
+    </div>
+  </div>
+
+  <script>
+    function log10(x){return Math.log10(x)}
+    function formatNumber(x,dec){
+      if(!isFinite(x)) return '—'
+      return Number(x).toLocaleString('pt-BR',{minimumFractionDigits:dec,maximumFractionDigits:dec})
+    }
+    function efeitoPorM(M){
+      if(M < 3.5) return 'Geralmente não sentido, mas registrado.'
+      if(M < 5.5) return 'Às vezes sentido, mas raramente causa danos.'
+      if(M < 6.1) return 'Pequenos danos a prédios bem construídos; graves em construções fracas.'
+      if(M < 7.0) return 'Pode ser destrutivo em áreas até 100 km do epicentro.'
+      if(M < 8.0) return 'Grande terremoto. Pode causar sérios danos.'
+      return 'Enorme terremoto. Pode causar graves danos em muitas áreas.'
+    }
+    document.getElementById('calc').addEventListener('click',()=>{
+      const A=parseFloat(document.getElementById('A').value)
+      const dt=parseFloat(document.getElementById('dt').value)
+      const dec=parseInt(document.getElementById('decimals').value,10)
+      if(!isFinite(A)||A<=0){alert('Insira amplitude válida');return}
+      if(!isFinite(dt)||dt<=0){alert('Insira Δt válido');return}
+      const M=log10(A)+3*log10(8*dt)-2.92
+      const E0=7e-3
+      const E=E0*Math.pow(10,1.5*M)
+      document.getElementById('Mval').textContent=formatNumber(M,dec)
+      document.getElementById('Eval').textContent=formatNumber(E,0)+' kWh'
+      document.getElementById('Efeito').textContent=efeitoPorM(M)
+    })
+    document.getElementById('reset').addEventListener('click',()=>{
+      document.getElementById('A').value=12
+      document.getElementById('dt').value=24
+      document.getElementById('Mval').textContent='—'
+      document.getElementById('Eval').textContent='—'
+      document.getElementById('Efeito').textContent='—'
+    })
+    window.addEventListener('load',()=>document.getElementById('calc').click())
+  </script>
+</body>
+</html>
